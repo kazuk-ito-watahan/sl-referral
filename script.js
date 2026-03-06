@@ -63,7 +63,7 @@ document.getElementById("entryForm").addEventListener("submit", (event) => {
     "ひとこと：",
     message || "（未入力）",
     "",
-    "※本メールはLPから送信されています。"
+    "※本メールはリファラル採用ページから送信されています。"
   ];
 
   const mailto =
