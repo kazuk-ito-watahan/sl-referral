@@ -1,57 +1,104 @@
-// スムーズスクロール
-const navLinks = document.querySelectorAll('a[href^="#"]');
-navLinks.forEach(a => {
-  a.addEventListener('click', e => {
-    const href = a.getAttribute('href');
-    if (href.startsWith('#') && href.length > 1) {
-      e.preventDefault();
-      const target = document.querySelector(href);
-      if (target) target.scrollIntoView({behavior:'smooth'});
-    }
-  });
-});
+// ====== 設定（ここだけ差し替えればOK）======
+const CONTACT = "○○○"; 
+// 例）"recruit@xxxx.co.jp" / "03-1234-5678" / "人事 採用担当：山田"
 
-// 連絡先コピーボタン
-const copyButtons = document.querySelectorAll('.copy');
-copyButtons.forEach(btn => {
-  btn.addEventListener('click', async () => {
-    const sel = btn.getAttribute('data-target');
-    const el = document.querySelector(sel);
-    if (!el) return;
-    const val = (el.getAttribute('href') || el.textContent).replace(/^mailto:|^tel:/, '');
-    try{
-      await navigator.clipboard.writeText(val);
-      const old = btn.textContent;
-      btn.textContent = 'コピーしました';
-      setTimeout(()=> btn.textContent = old, 1500);
-    }catch(err){
-      alert('コピーに失敗しました');
-    }
-  });
-});
+const MAILTO_TO = "○○○"; 
+// 例）"recruit@xxxx.co.jp"
 
-// ページトップボタン表示
-const toTop = document.querySelector('.to-top');
-window.addEventListener('scroll', () => {
-  if (window.scrollY > 500) {
-    toTop.classList.add('show');
-  } else {
-    toTop.classList.remove('show');
+const MAILTO_SUBJECT = "【リファラル採用】エントリー（綿半ソリューションズ）";
+// ===========================================
+
+// 年号
+document.getElementById("year").textContent = new Date().getFullYear();
+
+// 連絡先を各所へ反映
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = text;
   }
+}
+
+setText("contactText", CONTACT);
+setText("contactTextFooter", CONTACT);
+
+// Toast
+const toast = document.getElementById("toast");
+let toastTimer = null;
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 1600);
+}
+
+// Clipboard copy
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("コピーしました");
+  } catch (error) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    textarea.remove();
+    showToast("コピーしました");
+  }
+}
+
+document.getElementById("copyContact").addEventListener("click", () => {
+  copyToClipboard(CONTACT);
 });
 
-toTop.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+document.getElementById("copyContactFooter").addEventListener("click", () => {
+  copyToClipboard(CONTACT);
+});
 
+document.getElementById("copyContactTop").addEventListener("click", () => {
+  copyToClipboard(CONTACT);
+});
 
-// UTM/リファラルコードを件名に付与
-(function(){
-  const params = new URLSearchParams(location.search);
-  const utmSource = params.get('utm_source') || params.get('ref') || '';
-  if(!utmSource) return;
-  const mailLink = document.querySelector('a[href^="mailto:"]');
-  if(!mailLink) return;
-  const url = new URL(mailLink.href);
-  const subj = url.searchParams.get('subject') || '【エントリー導入】綿半ソリューションズ';
-  url.searchParams.set('subject', subj + ` / ref:${utmSource}`);
-  mailLink.href = url.toString();
-})();
+// Form submit => mailto
+document.getElementById("entryForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const name = document.getElementById("name").value.trim();
+  const from = document.getElementById("from").value.trim();
+  const role = document.getElementById("role").value.trim();
+  const ref = document.getElementById("ref").value.trim();
+  const message = document.getElementById("message").value.trim();
+
+  if (!from) {
+    showToast("連絡先（必須）を入力してください");
+    document.getElementById("from").focus();
+    return;
+  }
+
+  const bodyLines = [
+    "綿半ソリューションズ株式会社 リファラル採用 エントリー",
+    "--------------------------------------------",
+    `お名前：${name || "（未入力）"}`,
+    `連絡先：${from}`,
+    `興味のある領域：${role || "（未選択）"}`,
+    `紹介者：${ref || "（未入力）"}`,
+    "",
+    "ひとこと：",
+    message || "（未入力）",
+    "",
+    "※本メールはLP（QRコード）から送信されています。"
+  ];
+
+  const mailto =
+    `mailto:${encodeURIComponent(MAILTO_TO)}` +
+    `?subject=${encodeURIComponent(MAILTO_SUBJECT)}` +
+    `&body=${encodeURIComponent(bodyLines.join("\n"))}`;
+
+  window.location.href = mailto;
+  showToast("メール作成画面を開きます");
+});
